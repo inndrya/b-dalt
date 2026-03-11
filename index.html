@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVerse - Шилдэг кинонуудыг нээцгээе</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Space Grotesk', 'sans-serif'],
+                        'body': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #0f1629;
+            --bg-card: #141b2d;
+            --fg-primary: #e8eaf6;
+            --fg-muted: #8892b0;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #7c3aed;
+            --border: #1e2a45;
+            --glow: rgba(0, 212, 255, 0.15);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--fg-primary);
+            overflow-x: hidden;
+        }
+
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+        /* Background atmosphere */
+        .bg-atmosphere {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .blob-1 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-primary) 0%, transparent 70%);
+            top: -200px;
+            right: -200px;
+        }
+
+        .blob-2 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, var(--accent-secondary) 0%, transparent 70%);
+            bottom: -150px;
+            left: -150px;
+            animation-delay: -7s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-20px, 20px) scale(0.95); }
+        }
+
+        .grid-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Card styles */
+        .movie-card {
+            background: linear-gradient(145deg, var(--bg-card) 0%, rgba(20, 27, 45, 0.8) 100%);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .movie-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: var(--accent-primary);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 60px var(--glow);
+        }
+
+        .movie-card:hover::before { opacity: 1; }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, #0891b2 100%);
+            color: var(--bg-primary);
+            font-weight: 600;
+            padding: 12px 28px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--fg-primary);
+            font-weight: 500;
+            padding: 12px 28px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        /* Category chips */
+        .category-chip {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--accent-primary);
+            padding: 8px 20px;
+            border-radius: 100px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .category-chip:hover, .category-chip.active {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            transform: scale(1.05);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 14, 26, 0.9);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Scroll reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Navigation */
+        .nav-link {
+            color: var(--fg-muted);
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent-primary);
+            transition: width 0.3s;
+        }
+
+        .nav-link:hover { color: var(--fg-primary); }
+        .nav-link:hover::after { width: 100%; }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
+    </style>
+</head>
+<body>
+    <!-- Background atmosphere -->
+    <div class="bg-atmosphere">
+        <div class="bg-blob blob-1"></div>
+        <div class="bg-blob blob-2"></div>
+    </div>
+    <div class="grid-pattern"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-opacity-80 backdrop-blur-lg" style="background: rgba(10, 14, 26, 0.8);">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <a href="#" class="font-display text-2xl font-bold" style="color: var(--accent-primary);">
+                    CineVerse
+                </a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="#home" class="nav-link font-medium">Нүүр</a>
+                    <a href="#gallery" class="nav-link font-medium">Кинонууд</a>
+                    <!-- Таны нэмэх линкүүд энд байрлах болно -->
+                </div>
+                <button class="btn-primary text-sm" onclick="scrollToSection('gallery')">
+                    Кино үзэх
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main content -->
+    <main class="relative z-10">
+        <!-- Hero Section -->
+        <section id="home" class="min-h-screen flex items-center pt-20">
+            <div class="max-w-7xl mx-auto px-6 py-20">
+                <div class="grid lg:grid-cols-2 gap-16 items-center">
+                    <div class="reveal">
+                        <span class="inline-block px-4 py-2 rounded-full text-sm font-medium mb-6" 
+                              style="background: rgba(0, 212, 255, 0.1); color: var(--accent-primary); border: 1px solid rgba(0, 212, 255, 0.3);">
+                            AI дэмжлэгтэй кино санал
+                        </span>
+                        <h1 class="font-display text-5xl md:text-7xl font-bold leading-tight mb-6">
+                            Шилдэг кинонуудыг
+                            <span class="block" style="color: var(--accent-primary);">нээцгээе</span>
+                        </h1>
+                        <p class="text-lg mb-8 leading-relaxed" style="color: var(--fg-muted);">
+                            Манай AI туслах таны сонирхлын дагуу кино санал болгож, киноны талаар 
+                            хэлэлцүүлэг хийх цаг захиалах боломжийг олгоно.
+                        </p>
+                        <div class="flex flex-wrap gap-4">
+                            <button class="btn-primary" onclick="scrollToSection('gallery')">
+                                Кино үзэх
+                            </button>
+                            <!-- Календлын линкийг энд хийх боломжтой -->
+                            <a href="#booking" class="btn-secondary">
+                                Цаг захиалах
+                            </a>
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="flex gap-12 mt-12 pt-8" style="border-top: 1px solid var(--border);">
+                            <div>
+                                <div class="font-display text-3xl font-bold" style="color: var(--accent-primary);">500+</div>
+                                <div class="text-sm" style="color: var(--fg-muted);">Кинонууд</div>
+                            </div>
+                            <div>
+                                <div class="font-display text-3xl font-bold" style="color: var(--accent-primary);">50K+</div>
+                                <div class="text-sm" style="color: var(--fg-muted);">Хэрэглэгчид</div>
+                            </div>
+                            <div>
+                                <div class="font-display text-3xl font-bold" style="color: var(--accent-primary);">4.9</div>
+                                <div class="text-sm" style="color: var(--fg-muted);">Үнэлгээ</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hero visual -->
+                    <div class="reveal" style="animation-delay: 0.2s;">
+                        <div class="relative">
+                            <div class="absolute inset-0 rounded-3xl" 
+                                 style="background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%); opacity: 0.2; filter: blur(40px);">
+                            </div>
+                            <div class="relative rounded-3xl overflow-hidden" style="border: 1px solid var(--border);">
+                                <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&h=700&fit=crop" 
+                                     alt="Cinema" 
+                                     class="w-full h-auto object-cover"
+                                     style="opacity: 0.9;">
+                                <div class="absolute inset-0" style="background: linear-gradient(to top, var(--bg-primary) 0%, transparent 50%);"></div>
+                                <div class="absolute bottom-6 left-6 right-6">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-12 h-12 rounded-xl flex items-center justify-center" 
+                                             style="background: var(--accent-primary);">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--bg-primary);">
+                                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <div class="font-display font-semibold">Трейлер үзэх</div>
+                                            <div class="text-sm" style="color: var(--fg-muted);">Шинэ кинонууд</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Categories -->
+        <section class="py-12">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="reveal flex flex-wrap justify-center gap-4" id="categories">
+                    <button class="category-chip active" data-category="all">Бүгд</button>
+                    <button class="category-chip" data-category="action">Action</button>
+                    <button class="category-chip" data-category="drama">Drama</button>
+                    <button class="category-chip" data-category="comedy">Comedy</button>
+                    <button class="category-chip" data-category="sci-fi">Sci-Fi</button>
+                    <button class="category-chip" data-category="thriller">Thriller</button>
+                    <button class="category-chip" data-category="horror">Horror</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Movie Gallery -->
+        <section id="gallery" class="py-16">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="reveal text-center mb-12">
+                    <h2 class="font-display text-4xl font-bold mb-4">Кино галерей</h2>
+                    <p style="color: var(--fg-muted);">Таны хайж байгаа кино энд байна</p>
+                </div>
+
+                <div class="reveal grid md:grid-cols-2 lg:grid-cols-3 gap-8" id="movieGrid">
+                    <!-- Movies rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Booking Section (Calendly placeholder) -->
+        <section id="booking" class="py-20">
+            <div class="max-w-4xl mx-auto px-6">
+                <div class="reveal text-center mb-12">
+                    <h2 class="font-display text-4xl font-bold mb-4">Хэлэлцүүлэгт цаг захиалах</h2>
+                    <p style="color: var(--fg-muted);">Доорх календраар цаг захиалаарай</p>
+                </div>
+
+                <div class="reveal p-8 rounded-3xl text-center" style="background: var(--bg-card); border: 1px solid var(--border); min-height: 400px;">
+                    <!-- Calendly инлайн виджетыг энд хуулна уу -->
+                    <div class="flex flex-col items-center justify-center h-full py-16" style="color: var(--fg-muted);">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="mb-4" style="opacity: 0.5;">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <p>Calendly виджетыг энд байрлуулна уу</p>
+                        <p class="text-sm mt-2">Энэ хэсгийг Calendly embed кодоор солих боломжтой</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Movie Detail Modal -->
+    <div class="modal-overlay" id="movieModal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div id="modalContent">
+                <!-- Content rendered by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="relative z-10 py-12" style="border-top: 1px solid var(--border);">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="font-display text-xl font-bold" style="color: var(--accent-primary);">CineVerse</div>
+                <div class="flex gap-6">
+                    <a href="#" class="nav-link text-sm">Нууцлал</a>
+                    <a href="#" class="nav-link text-sm">Үйлчилгээ</a>
+                    <a href="#" class="nav-link text-sm">Холбоо барих</a>
+                </div>
+                <div class="text-sm" style="color: var(--fg-muted);">2025 CineVerse. All rights reserved.</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Chatbase AI Script-ийг энд хуулж болно -->
+    <!-- 
+    <script>
+      (function(){
+        // Chatbase код энд байрлана
+      })();
+    </script> 
+    -->
+
+    <script>
+        // Movie data
+        const movies = [
+            {
+                id: 1,
+                title: "Inception",
+                titleMn: "Эхлэл",
+                year: 2010,
+                category: "sci-fi",
+                rating: 8.8,
+                director: "Christopher Nolan",
+                poster: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=400&h=600&fit=crop",
+                description: "Доминик Кобб түүний мэргэжил нь хүмүүсийн санаанд буух замаар тэдний нууцыг хулгайлах явдал юм. Тэр эцсийн нэг ажлаа хийхээр шийднэ.",
+                facts: ["Киноны төгсгөл нь дэлхий даяар маргаан үүсгэсэн", "Леонардо Ди Каприо 50 сая долларын цалин авсан", "Кино зураглал 4 орны 6 хотод явагдсан"]
+            },
+            {
+                id: 2,
+                title: "Interstellar",
+                titleMn: "Оддын хооронд",
+                year: 2014,
+                category: "sci-fi",
+                rating: 8.7,
+                director: "Christopher Nolan",
+                poster: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=400&h=600&fit=crop",
+                description: "Дэлхий ирээдүйд сүйрэх аюулд тулгарсан тул хэсэг аялагчид хүн төрөлхтнийг аварч, шинэ гэр олохоор сансарт аялдаг.",
+                facts: ["Нобелийн шагралт физикч Кип Торн зөвлөхөөр ажилласан", "Хар нүхний харах талбарыг анх удаа дүрсэлсэн", "Ханс Циммер 2 долоо хоногт хөгжмийг зохиосон"]
+            },
+            {
+                id: 3,
+                title: "The Dark Knight",
+                titleMn: "Харанхуйн Иргэн",
+                year: 2008,
+                category: "action",
+                rating: 9.0,
+                director: "Christopher Nolan",
+                poster: "https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?w=400&h=600&fit=crop",
+                description: "Бэтман Готэм хотыг хамгаалж байхдаа Жокертой тулалдана. Энэхүү тулаан түүний хязгаарыг сорж, шударга ёсыг шалгана.",
+                facts: ["Хит Леджерийн Жокерийн дүр киноны түүхэн дэх хамгийн шилдэг эсрэг дүрүүдийн нэг", "Кино нээлтээ хийх үед 1 тэрбум долларын орлого олсон", "IMAX камераар авсан анхны уран сайхны кино"]
+            },
+            {
+                id: 4,
+                title: "Parasite",
+                titleMn: "Бич цусныг",
+                year: 2019,
+                category: "drama",
+                rating: 8.5,
+                director: "Bong Joon-ho",
+                poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=600&fit=crop",
+                description: "Өргөн амаа цаглуулахын тулд ядуу гэр бүл баян гэр бүлд ажилд орно. Гэвч нөгөө гэр бүлийн нууц илэрснээр юу ч болохыг хүлээж байна.",
+                facts: ["Оскарын шилдэг кино шагналыг хүртсэн анхны гадаад хэл дээрх кино", "Канны кино наадмын Алтан далбаа шагналыг хүртсэн", "Өмнөд Солонгосын киноны түүхэн дэх хамгийн их орлого олсон кино"]
+            },
+            {
+                id: 5,
+                title: "Mad Max: Fury Road",
+                titleMn: "Мэд Макс: Уурхайн Зам",
+                year: 2015,
+                category: "action",
+                rating: 8.1,
+                director: "George Miller",
+                poster: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?w=400&h=600&fit=crop",
+                description: "Цөл дэх пост-апокалиптик ертөнцөд Макс Фуриосатай нийлж, цагдаагийн хэсгээс зугтдаг. Тэд амьдралын төлөө тэмцдэг.",
+                facts: ["Киноны 80% нь бодит эффектүүд байсан", "3 жилийн турш ботго авсан", "Нийт 3,500 км зам туулсан"]
+            },
+            {
+                id: 6,
+                title: "The Grand Budapest Hotel",
+                titleMn: "Гранд Будапешт Зочид Буудал",
+                year: 2014,
+                category: "comedy",
+                rating: 8.1,
+                director: "Wes Anderson",
+                poster: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&h=600&fit=crop",
+                description: "Алдарт зочид буудлын консьерж Густаве Х. болон түүний зочны хоорондох нарийн түүх.",
+                facts: ["Уэс Андерсоны хамгийн их орлого олсон кино", "Гурван өөр хугацааны үеийг дүрсэлсэн", "9 Оскарын шагналд нэр дэвшсэн"]
+            }
+        ];
+
+        let selectedCategory = 'all';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMovies();
+            initScrollReveal();
+            initCategoryFilter();
+        });
+
+        // Render movies
+        function renderMovies() {
+            const grid = document.getElementById('movieGrid');
+            const filteredMovies = selectedCategory === 'all' 
+                ? movies 
+                : movies.filter(m => m.category === selectedCategory);
+            
+            grid.innerHTML = filteredMovies.map((movie, index) => `
+                <div class="movie-card cursor-pointer reveal" 
+                     style="animation-delay: ${index * 0.1}s;"
+                     onclick="openMovieModal(${movie.id})">
+                    <div class="relative overflow-hidden" style="aspect-ratio: 2/3;">
+                        <img src="${movie.poster}" alt="${movie.title}" 
+                             class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                        <div class="absolute inset-0" style="background: linear-gradient(to top, var(--bg-card), transparent);"></div>
+                        <div class="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-bold"
+                             style="background: rgba(0,0,0,0.7); color: #fbbf24;">
+                            ${movie.rating}
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-display text-lg font-bold mb-1">${movie.title}</h3>
+                        <p class="text-sm mb-3" style="color: var(--fg-muted);">${movie.titleMn}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm" style="color: var(--fg-muted);">${movie.year}</span>
+                            <span class="category-chip text-xs" style="padding: 4px 12px;">${movie.category}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            setTimeout(() => {
+                document.querySelectorAll('#movieGrid .reveal').forEach(el => el.classList.add('active'));
+            }, 100);
+        }
+
+        // Category filter
+        function initCategoryFilter() {
+            const buttons = document.querySelectorAll('.category-chip[data-category]');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    buttons.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedCategory = this.dataset.category;
+                    renderMovies();
+                });
+            });
+        }
+
+        // Scroll reveal
+        function initScrollReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        // Open movie modal
+        function openMovieModal(id) {
+            const movie = movies.find(m => m.id === id);
+            if (!movie) return;
+
+            const modal = document.getElementById('movieModal');
+            const content = document.getElementById('modalContent');
+
+            content.innerHTML = `
+                <div class="relative">
+                    <img src="${movie.poster}" alt="${movie.title}" class="w-full h-64 md:h-80 object-cover">
+                    <div class="absolute inset-0" style="background: linear-gradient(to top, var(--bg-card), transparent);"></div>
+                    <button onclick="closeModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors" style="background: rgba(0,0,0,0.5);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-6 md:p-8">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <h2 class="font-display text-3xl font-bold">${movie.title}</h2>
+                            <p class="text-lg" style="color: var(--fg-muted);">${movie.titleMn}</p>
+                        </div>
+                        <div class="flex items-center gap-2 px-4 py-2 rounded-xl" style="background: rgba(251, 191, 36, 0.2);">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#fbbf24">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            <span class="font-bold" style="color: #fbbf24;">${movie.rating}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-4 mb-6" style="color: var(--fg-muted);">
+                        <div class="flex items-center gap-2">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            ${movie.year}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            ${movie.director}
+                        </div>
+                        <span class="category-chip text-xs" style="padding: 4px 12px;">${movie.category}</span>
+                    </div>
+
+                    <div class="mb-6">
+                        <h3 class="font-display font-semibold mb-2">Товч агуулга</h3>
+                        <p style="color: var(--fg-muted); line-height: 1.7;">${movie.description}</p>
+                    </div>
+
+                    <div class="mb-6">
+                        <h3 class="font-display font-semibold mb-3">Сонирхолтой баримтууд</h3>
+                        <ul class="space-y-2">
+                            ${movie.facts.map(fact => `
+                                <li class="flex items-start gap-3">
+                                    <span class="w-2 h-2 rounded-full mt-2 flex-shrink-0" style="background: var(--accent-primary);"></span>
+                                    <span style="color: var(--fg-muted);">${fact}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <a href="#booking" class="btn-primary flex-1 text-center" onclick="closeModal()">
+                            Цаг захиалах
+                        </a>
+                        <button class="btn-secondary flex-1" onclick="closeModal()">
+                            Хаах
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Close modal
+        function closeModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('movieModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // Scroll to section
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
